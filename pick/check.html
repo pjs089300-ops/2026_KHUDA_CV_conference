@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><title>자체 점검</title>
+<h1 id="sum">점검 중</h1><pre id="o"></pre><script type="module">
+import * as L from './app/logic.js';
+const lines = []; let bad = 0;
+const ok = (name, pass, info = '') => { if (!pass) bad++; lines.push(`${pass ? '통과' : '실패'}  ${name} ${info}`); };
+const near = (a, b, e = 1e-6) => Math.abs(a - b) < e, PHOTOS = L.ROUNDS.flat();
+
+ok('14장이 모두 다른 포즈', new Set(PHOTOS.map(L.poseKey)).size === 14);
+ok('한 바퀴 7장, 바퀴마다 표정이 다름', L.ROUNDS.every((round, k) => round.length === 7 && round.every(p => p.smile === k)));
+
+// 늘 한 단계만 좋아하는 사용자
+function play(seed, like, photos = PHOTOS) {
+  const r = L.rng(seed), t = L.makeTaste(photos, r), pairs = [];
+  for (let i = 0; i < L.CHOICES; i++) { const [a, b] = t.next(); pairs.push([a, b]); const u = like(photos[a]) - like(photos[b]); t.answer(...((u || r() - 0.5) > 0 ? [a, b] : [b, a])); }
+  return { t, pairs, factors: L.explain(t.model, photos), ...L.recommend(t.model, photos, r) };
+}
+for (const [k, f] of L.FACTORS.entries()) for (const l of f.levels.keys()) {
+  const g = play(10 * k + l, p => +(p[f.key] === l)), e = g.factors[k];
+  // 턱은 단계마다 2~4장뿐이라 추천에는 들어가도 "뚜렷하다"고는 드물게 말한다 (SIMULATION.md)
+  ok(`늘 "${f.levels[l]}" → 가장 좋은 단계이고 추천에 들어감${f.key === 'chin' ? '' : ', 뚜렷함'}`, e.best === l && g.best[f.key] === l && (e.clear || f.key === 'chin'));
+}
+const few = PHOTOS.filter(p => !p.smile), noSmile = play(2, p => p.turn, few);
+ok('찍지 못한 단계는 추천하지 않음', noSmile.best.smile === 0 && noSmile.factors[3].best === null);
+const mix = Array.from({ length: 50 }, (_, s) => L.poseKey(play(s, p => (p.side === 1) + (p.chin === 0) + p.smile).best)), hit = mix.filter(k => /^1[12]01$/.test(k)).length;
+ok('찍지 않은 조합도 추천함 (오얼 + 턱 내림 + 웃음): 50번 중 절반 이상 (우연이면 3번)', hit >= 25, `${hit}번`);
+const all = Array.from({ length: 50 }, (_, s) => play(s, () => 0));
+ok('사진은 모두 쓰고 4번까지만, 같은 쌍을 두 번 묻지 않음', all.every(g => { const u = {}; g.pairs.flat().forEach(i => { u[i] = (u[i] || 0) + 1; }); return Object.keys(u).length === 14 && Math.max(...Object.values(u)) <= 4 && new Set(g.pairs.map(q => [...q].sort().join())).size === L.CHOICES; }));
+const eight = PHOTOS.slice(3, 11), t8 = L.makeTaste(eight, L.rng(1)), q8 = new Set();
+for (let i = 0; i < L.CHOICES; i++) { const q = t8.next(); q8.add([...q].sort().join()); t8.answer(...q); }
+ok('8장만 찍혀도 끝까지 다른 쌍을 물음', q8.size === L.CHOICES);
+ok('비교 포즈는 추천과 다름', all.every(g => L.poseKey(g.best) !== L.poseKey(g.other)));
+
+const x = L.vec({ side: 0, turn: 1, chin: 1, smile: 0 }).map((v, i) => v - L.vec({ side: 1, turn: 1, chin: 1, smile: 0 })[i]);
+const a = L.fit([x, x, x]).mean, b = L.fit([x, x, x].map(v => v.map(q => -q))).mean;
+ok('왼얼과 오얼이 대칭', a[0] > 0 && near(a[0], -b[0]));
+const code = L.makeCode({ best: { side: 0, turn: 2, chin: 0, smile: 1 }, factors: play(3, p => p.smile).factors, scores: { best: 5, usual: 3 }, oneSided: true, seconds: 131.4, agree: 11 });
+ok('결과 코드', /^T3\.0201\.[-\d]{3}1\.5\.-\.3\.1\.131\.-\.-\.11$/.test(code), code);
+
+document.getElementById('sum').textContent = bad ? `${bad}개 실패` : `모두 통과 (${lines.length}개)`;
+document.getElementById('o').textContent = lines.join('\n');
+</script>

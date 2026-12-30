@@ -6,7 +6,8 @@ for khuda_cv conference datasets, and for developers
 
 | 하려는 것 | 윈도우 | 맥 (터미널) |
 |---|---|---|
-| 프로그램만 보기 | `왼얼오얼 실행.bat` 더블클릭 | `python3 -m http.server 8000 --bind 127.0.0.1` 뒤에 http://localhost:8000/web/ |
+| **내 셀카 취향 찾기** (새 앱, `pick/`) | `내가 고른 왼얼오얼 실행.bat` 더블클릭 | `python3 pick/serve.py` 뒤에 http://localhost:8134/app/ |
+| 기존 프로그램만 보기 (`web/`) | `왼얼오얼 실행.bat` 더블클릭 | `python3 -m http.server 8000 --bind 127.0.0.1` 뒤에 http://localhost:8000/web/ |
 | 데이터셋까지 받기 | `데이터셋 받기 (6.4GB).bat` 더블클릭 | `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python scripts/download_datasets.py all` |
 
 - 데이터셋은 여기에 들어 있지 않고 각자 원래 출처에서 받는다. London, SCUT-FBP5500, BIWI 는 자동이다. MEBeauty 는 본인 계정으로 약관에 동의해야 하고, K-Face 는 AI Hub 에 본인이 신청해야 한다.
@@ -16,6 +17,7 @@ for khuda_cv conference datasets, and for developers
 ## 구조
 | 경로 | 내용 |
 |---|---|
+| `pick/` | **새 앱**: 본인이 고른 셀카에서 요소별 취향(왼얼·오얼, 돌린 정도, 턱, 표정)을 배워 지금 자리에서 잘 나올 포즈를 추천. 바로 열기 https://pjs089300-ops.github.io/2026_KHUDA_CV_conference/pick/app/ , 설계 `pick/DESIGN.md`, 모의실험 `pick/SIMULATION.md` |
 | `docs/datasets.md` | 얼굴 데이터셋 후보 목록 (용도·라이선스·접근 방법) |
 | `datasets/` | 데이터 원본 위치 (git 제외, README만 포함) |
 | `scripts/download_datasets.py` | 데이터셋 다운로드 스크립트 |
